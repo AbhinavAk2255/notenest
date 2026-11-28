@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Edit note{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Editing note #{{ note.id }}</p>
+    <h1>Edit note</h1>
+    <p class="muted">The modified date is updated when you save.</p>
+  </div>
+  <a class="link" href="{{ url_for('view_note', note_id=note.id) }}">Back to note</a>
+</section>
+
+<form method="post" action="{{ url_for('edit_note', note_id=note.id) }}" class="panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% include "_note_fields.html" %}
+</form>
+{% endblock %}

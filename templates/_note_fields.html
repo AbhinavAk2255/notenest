@@ -1,0 +1,52 @@
+{# Shared form fields for the add and edit pages. #}
+<div class="form-layout">
+  <div class="panel form-panel">
+    <label for="title">Note title</label>
+    <input id="title" name="title" type="text" maxlength="160" required
+           value="{{ values.title }}" placeholder="e.g. Weekly plan"
+           class="{% if errors.title %}has-error{% endif %}">
+    <div class="field-meta">
+      {% if errors.title %}<span class="error">{{ errors.title }}</span>{% endif %}
+      <span class="counter" data-counter-for="title" data-max="160">0/160</span>
+    </div>
+
+    <label for="content">Note content</label>
+    <textarea id="content" name="content" rows="14" maxlength="20000" required
+              placeholder="Write your note here..."
+              class="{% if errors.content %}has-error{% endif %}">{{ values.content }}</textarea>
+    <div class="field-meta">
+      {% if errors.content %}
+        <span class="error">{{ errors.content }}</span>
+      {% else %}
+        <span class="muted small">Plain text only.</span>
+      {% endif %}
+      <span class="counter" data-counter-for="content" data-max="20000">0/20000</span>
+    </div>
+  </div>
+
+  <div class="panel form-panel">
+    <label for="category">Category</label>
+    <select id="category" name="category">
+      {% for name in categories %}
+        <option value="{{ name }}" {% if values.category == name %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+
+    <label for="tags">Tags <span class="muted">(optional)</span></label>
+    <input id="tags" name="tags" type="text" maxlength="240" value="{{ values.tags }}"
+           placeholder="planning, work, ideas">
+    <p class="muted small">Separate tags with commas. Up to 6 tags.</p>
+
+    <label class="checkbox checkbox-large">
+      <input type="checkbox" name="is_pinned" {% if is_pinned %}checked{% endif %}>
+      <span>Pin this note</span>
+    </label>
+    <p class="muted small">Pinned notes are listed on the dashboard.</p>
+
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">Save note</button>
+      <a class="button button-secondary" href="{{ url_for('notes_list') }}">Cancel</a>
+    </div>
+    <p class="muted small">Tip: press Tab to move between fields. The date is updated automatically.</p>
+  </div>
+</div>

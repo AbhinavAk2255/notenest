@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Notes{% endblock %} · NoteNest</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>
+    // Apply the saved theme before the page paints (avoids a white flash).
+    (function () {
+      try {
+        var saved = localStorage.getItem("notenest-theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (error) { /* ignore */ }
+    })();
+  </script>
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar: logo, main links, categories, settings -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a class="logo" href="{{ url_for('dashboard') }}">
+          <span class="logo-mark" aria-hidden="true">N</span>
+          <span class="logo-text">NoteNest</span>
+        </a>
+        <button class="icon-button sidebar-close" type="button" data-menu-close aria-label="Close menu">
+          &times;
+        </button>
+      </div>
+
+      <a class="button button-primary button-block" href="{{ url_for('add_note') }}">
+        + New note
+      </a>
+
+      <nav class="nav" aria-label="Main">
+        <a class="nav-link {% if active_page == 'dashboard' %}is-active{% endif %}"
+           href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a class="nav-link {% if active_page == 'notes' and not pinned|default(false) %}is-active{% endif %}"
+           href="{{ url_for('notes_list') }}">
+          All notes <span class="count">{{ stats.total }}</span>
+        </a>
+        <a class="nav-link {% if pinned|default(false) %}is-active{% endif %}"
+           href="{{ url_for('notes_list', pinned=1) }}">
+          Pinned <span class="count">{{ stats.pinned }}</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-section">
+        <p class="sidebar-heading">Categories</p>
+        <nav class="nav" aria-label="Categories">
+          {% for category in category_counts %}
+            <a class="nav-link nav-link-small"
+               href="{{ url_for('notes_list', category=category.name) }}">
+              {{ category.name }} <span class="count">{{ category.count }}</span>
+            </a>
+          {% endfor %}
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="nav-link {% if active_page == 'settings' %}is-active{% endif %}"
+           href="{{ url_for('settings') }}">Settings</a>
+        <div class="sidebar-user">
+          <span class="avatar">{{ settings.display_name[0]|upper }}</span>
+          <span class="sidebar-user-name">{{ settings.display_name }}</span>
+          <button class="icon-button" id="theme-toggle" type="button" aria-label="Toggle dark mode">
+            <span class="theme-light-label">Dark</span>
+            <span class="theme-dark-label">Light</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" data-menu-close></div>
+
+    <div class="content">
+      <header class="topbar">
+        <button class="menu-button" type="button" data-menu-open aria-label="Open menu">Menu</button>
+        <span class="topbar-title">{{ settings.display_name }}'s notes</span>
+        <a class="button button-secondary topbar-action" href="{{ url_for('add_note') }}">New note</a>
+      </header>
+
+      <main class="main">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="footer">
+        NoteNest · Flask + SQLite notes manager
+      </footer>
+    </div>
+  </div>
+
+  <!-- Flash messages become small toasts -->
+  <div class="toasts" id="toasts" aria-live="polite">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="toast toast-{{ category }}">
+          <span>{{ message }}</span>
+          <button type="button" class="toast-close" data-toast-close aria-label="Dismiss">&times;</button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

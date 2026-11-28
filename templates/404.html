@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+
+{% block content %}
+<div class="empty">
+  <p class="eyebrow">404</p>
+  <h1>Page not found</h1>
+  <p>The page or note you were looking for does not exist. It may have been deleted.</p>
+  <div class="form-actions">
+    <a class="button button-primary" href="{{ url_for('dashboard') }}">Go to dashboard</a>
+    <a class="button button-secondary" href="{{ url_for('notes_list') }}">All notes</a>
+  </div>
+</div>
+{% endblock %}

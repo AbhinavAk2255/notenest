@@ -1,0 +1,20 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+myvenv/
+env/
+
+# Flask & local database
+*.db
+*.sqlite3
+.env
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

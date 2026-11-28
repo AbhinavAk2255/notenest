@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ note.title }}{% endblock %}
+
+{% block content %}
+<p><a class="link" href="{{ url_for('notes_list') }}">&larr; Back to all notes</a></p>
+
+<div class="columns">
+  <article class="panel column-main">
+    <div class="note-card-top">
+      <span class="badge">{{ note.category }}</span>
+      {% if note.is_pinned %}<span class="badge badge-pin">Pinned</span>{% endif %}
+    </div>
+
+    <h1 class="note-title">{{ note.title }}</h1>
+    <p class="muted small">
+      Created {{ note.created_at|pretty_datetime }} · Updated {{ note.updated_at|pretty_datetime }}
+    </p>
+
+    <hr>
+
+    <div class="note-body">{{ note.content }}</div>
+
+    {% set tags = note.tags|split_tags %}
+    {% if tags %}
+      <hr>
+      <p class="tags">
+        {% for tag in tags %}<span class="tag">#{{ tag }}</span>{% endfor %}
+      </p>
+    {% endif %}
+  </article>
+
+  <aside class="column-side">
+    <section class="panel">
+      <h2>Actions</h2>
+      <div class="stack">
+        <a class="button button-primary button-block" href="{{ url_for('edit_note', note_id=note.id) }}">
+          Edit note
+        </a>
+
+        <form method="post" action="{{ url_for('pin_note', note_id=note.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('view_note', note_id=note.id) }}">
+          <button class="button button-secondary button-block" type="submit">
+            {{ 'Unpin note' if note.is_pinned else 'Pin note' }}
+          </button>
+        </form>
+
+        <form method="post" action="{{ url_for('delete_note', note_id=note.id) }}"
+              onsubmit="return confirm('Delete this note permanently?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button button-danger button-block" type="submit">Delete note</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Details</h2>
+      <ul class="details">
+        <li><span>Note id</span><strong>#{{ note.id }}</strong></li>
+        <li><span>Category</span><strong>{{ note.category }}</strong></li>
+        <li><span>Status</span><strong>{{ 'Pinned' if note.is_pinned else 'Normal' }}</strong></li>
+        <li><span>Created</span><strong>{{ note.created_at|pretty_date }}</strong></li>
+        <li><span>Updated</span><strong>{{ note.updated_at|pretty_date }}</strong></li>
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

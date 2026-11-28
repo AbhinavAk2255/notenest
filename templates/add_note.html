@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}New note{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">New note</p>
+    <h1>Create a note</h1>
+    <p class="muted">Write it down now, edit it whenever you like.</p>
+  </div>
+  <a class="link" href="{{ url_for('notes_list') }}">Back to notes</a>
+</section>
+
+<form method="post" action="{{ url_for('add_note') }}" class="panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% include "_note_fields.html" %}
+</form>
+{% endblock %}

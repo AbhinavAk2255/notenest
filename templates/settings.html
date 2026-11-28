@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Preferences</p>
+    <h1>Settings</h1>
+    <p class="muted">A few small choices for your workspace.</p>
+  </div>
+</section>
+
+<div class="columns">
+  <form method="post" action="{{ url_for('settings') }}" class="panel column-main">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label for="display_name">Display name</label>
+    <input id="display_name" name="display_name" type="text" maxlength="60" required
+           value="{{ values.display_name }}">
+    <p class="muted small">Used in the dashboard welcome message and the sidebar.</p>
+
+    <label for="default_category">Default category for new notes</label>
+    <select id="default_category" name="default_category">
+      {% for name in categories %}
+        <option value="{{ name }}" {% if values.default_category == name %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">Save settings</button>
+    </div>
+  </form>
+
+  <aside class="column-side">
+    <section class="panel">
+      <h2>Workspace</h2>
+      <ul class="details">
+        <li><span>Total notes</span><strong>{{ stats.total }}</strong></li>
+        <li><span>Pinned notes</span><strong>{{ stats.pinned }}</strong></li>
+        <li><span>Storage</span><strong>SQLite</strong></li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Appearance</h2>
+      <p class="muted small">
+        Use the Dark / Light button in the sidebar (or the topbar on mobile).
+        The choice is saved in this browser.
+      </p>
+      <button class="button button-secondary button-block" type="button" data-theme-button>
+        Toggle dark mode
+      </button>
+    </section>
+
+    <section class="panel">
+      <h2>About</h2>
+      <p class="muted small">
+        NoteNest is a small Flask application: routes in <code>app.py</code>, SQL queries in
+        <code>database.py</code>, Jinja templates and one plain CSS file.
+      </p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

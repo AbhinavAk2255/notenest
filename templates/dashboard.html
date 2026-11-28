@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% import "_note_card.html" as cards %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{ today }}</p>
+    <h1>Welcome back, {{ settings.display_name }}.</h1>
+    <p class="muted">A simple place to write things down and find them again.</p>
+  </div>
+  <a class="button button-primary" href="{{ url_for('add_note') }}">+ Add a note</a>
+</section>
+
+<!-- Quick search -->
+<form class="search-bar" method="get" action="{{ url_for('notes_list') }}" role="search">
+  <input type="search" name="q" placeholder="Search your notes..." aria-label="Search notes">
+  <button class="button button-secondary" type="submit">Search</button>
+</form>
+
+<!-- Statistics -->
+<section class="stats" aria-label="Notes statistics">
+  <div class="stat">
+    <span class="stat-value">{{ stats.total }}</span>
+    <span class="stat-label">Total notes</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{ stats.pinned }}</span>
+    <span class="stat-label">Pinned notes</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{ category_counts|selectattr('count', 'gt', 0)|list|length }}</span>
+    <span class="stat-label">Categories used</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{ category_counts|length }}</span>
+    <span class="stat-label">Categories available</span>
+  </div>
+</section>
+
+<div class="columns">
+  <div class="column-main">
+    <div class="section-head">
+      <h2>Recent notes</h2>
+      <a class="link" href="{{ url_for('notes_list') }}">View all</a>
+    </div>
+
+    {% if recent_notes %}
+      <div class="notes-grid">
+        {% for note in recent_notes %}
+          {{ cards.note_card(note, url_for('dashboard')) }}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <h3>Your nest is empty</h3>
+        <p>Create your first note and it will show up here.</p>
+        <a class="button button-primary" href="{{ url_for('add_note') }}">Create a note</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <aside class="column-side">
+    <section class="panel">
+      <h2>Pinned notes</h2>
+      {% if pinned_notes %}
+        <ul class="plain-list">
+          {% for note in pinned_notes %}
+            <li>
+              <a href="{{ url_for('view_note', note_id=note.id) }}">{{ note.title }}</a>
+              <span class="muted small">{{ note.category }} · {{ note.updated_at|pretty_date }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        <a class="link" href="{{ url_for('notes_list', pinned=1) }}">Open pinned notes</a>
+      {% else %}
+        <p class="muted small">No pinned notes yet. Use "Pin" on a note to keep it close.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>By category</h2>
+      <ul class="plain-list">
+        {% for category in category_counts %}
+          <li class="category-row">
+            <a href="{{ url_for('notes_list', category=category.name) }}">{{ category.name }}</a>
+            <span class="count">{{ category.count }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Filter pinned notes</h2>
+      <p class="muted small">Looking for something specific? Search inside your pinned notes only.</p>
+      <a class="button button-secondary button-block" href="{{ url_for('notes_list', pinned=1) }}">
+        Show pinned notes
+      </a>
+    </section>
+  </aside>
+</div>
+{% endblock %}
