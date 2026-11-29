@@ -617,6 +617,7 @@ label:first-child { margin-top: 0; }
 input[type="text"],
 input[type="search"],
 input[type="email"],
+input[type="password"],
 textarea,
 select {
   width: 100%;
@@ -788,4 +789,34 @@ textarea { resize: vertical; line-height: 1.6; }
 
 @media (prefers-reduced-motion: reduce) {
   .sidebar { transition: none; }
+}
+
+
+/* Authentication pages */
+
+.auth-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 70vh;
+  padding: 20px;
+}
+
+.auth-panel {
+  width: 100%;
+  max-width: 420px;
+  padding: 26px;
+}
+
+.auth-header {
+  margin-bottom: 22px;
+}
+
+.auth-header h1 {
+  margin-bottom: 6px;
+}
+
+.auth-footer {
+  text-align: center;
+  margin-bottom: 0;
 }

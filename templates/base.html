@@ -66,13 +66,27 @@
         <a class="nav-link {% if active_page == 'settings' %}is-active{% endif %}"
            href="{{ url_for('settings') }}">Settings</a>
         <div class="sidebar-user">
-          <span class="avatar">{{ settings.display_name[0]|upper }}</span>
-          <span class="sidebar-user-name">{{ settings.display_name }}</span>
+          {% if current_user.is_authenticated %}
+            <span class="avatar">{{ current_user.name[0]|upper }}</span>
+            <span class="sidebar-user-name">{{ current_user.name }}</span>
+          {% else %}
+            <span class="avatar">N</span>
+            <span class="sidebar-user-name">Guest</span>
+          {% endif %}
+
           <button class="icon-button" id="theme-toggle" type="button" aria-label="Toggle dark mode">
             <span class="theme-light-label">Dark</span>
             <span class="theme-dark-label">Light</span>
           </button>
         </div>
+        {% if current_user.is_authenticated %}
+        <form method="POST" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="button button-secondary button-block">
+            Log out
+          </button>
+        </form>
+        {% endif %}
       </div>
     </aside>
 
@@ -81,7 +95,13 @@
     <div class="content">
       <header class="topbar">
         <button class="menu-button" type="button" data-menu-open aria-label="Open menu">Menu</button>
-        <span class="topbar-title">{{ settings.display_name }}'s notes</span>
+        <span class="topbar-title">
+          {% if current_user.is_authenticated %}
+            {{ current_user.name }}'s notes
+          {% else %}
+            Welcome to NoteNest
+          {% endif %}
+        </span>
         <a class="button button-secondary topbar-action" href="{{ url_for('add_note') }}">New note</a>
       </header>
 

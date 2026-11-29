@@ -31,6 +31,17 @@ from flask import (
     url_for,
 )
 
+from flask_login import (
+    LoginManager,
+    UserMixin,
+    login_user,
+    logout_user,
+    login_required,
+    current_user,
+)
+
+from werkzeug.security import generate_password_hash, check_password_hash
+
 import db
 
 app = Flask(__name__)
@@ -39,6 +50,35 @@ app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "notenest-dev-secret-key")
 
 db.init_db()
+
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = "login"
+login_manager.login_message = "Please log in to continue."
+login_manager.login_message_category = "error"
+
+
+class User(UserMixin):
+    def __init__(self, user_id, name, email, password):
+        self.id = str(user_id)
+        self.name = name
+        self.email = email
+        self.password = password
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    user = db.get_user_by_id(user_id)
+
+    if user is None:
+        return None
+
+    return User(
+        user["id"],
+        user["name"],
+        user["email"],
+        user["password"],
+    )
 
 # ---------------------------------------------------------------- helpers
 
@@ -151,11 +191,18 @@ def validate_note_form(form):
 
 
 def page_context(**extra):
-    """Shared numbers for the sidebar on every page."""
+    if current_user.is_authenticated:
+        stats = db.get_stats(current_user.id)
+        category_counts = db.get_category_counts(current_user.id)
+    else:
+        stats = {"total": 0, "pinned": 0}
+        category_counts = []
+
     context = {
-        "stats": db.get_stats(),
-        "category_counts": db.get_category_counts(),
+        "stats": stats,
+        "category_counts": category_counts,
     }
+
     context.update(extra)
     return context
 
@@ -173,9 +220,10 @@ def inject_template_globals():
 
 
 @app.route("/")
+@login_required
 def dashboard():
-    recent_notes = db.list_notes(sort="newest")[:4]
-    pinned_notes = db.list_notes(pinned=True, sort="updated")[:3]
+    recent_notes = db.list_notes(sort="newest", user_id=current_user.id)[:4]
+    pinned_notes = db.list_notes(pinned=True, sort="updated", user_id=current_user.id)[:3]
     settings = db.get_settings()
     today = datetime.now().strftime("%A, %B %d")
 
@@ -190,7 +238,87 @@ def dashboard():
     )
 
 
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if not name or not email or not password:
+            flash("Please fill in all fields.", "error")
+            return render_template("signup.html", **page_context())
+
+        if len(name) > 60:
+            flash("Name must be under 60 characters.", "error")
+            return render_template("signup.html", **page_context())
+
+        if len(password) < 8:
+            flash("Password must contain at least 8 characters.", "error")
+            return render_template("signup.html", **page_context())
+
+        if db.get_user_by_email(email):
+            flash("An account with this email already exists.", "error")
+            return render_template("signup.html", **page_context())
+
+        password_hash = generate_password_hash(password)
+
+        user_id = db.create_user(name, email, password_hash)
+
+        # Assign old notes to the first registered user.
+        db.claim_unassigned_notes(user_id)
+
+        user = User(user_id, name, email, password_hash)
+        login_user(user)
+
+        flash("Account created successfully!", "success")
+        return redirect(url_for("dashboard"))
+
+    return render_template("signup.html", **page_context())
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        user = db.get_user_by_email(email)
+
+        if user and check_password_hash(user["password"], password):
+            logged_in_user = User(
+                user["id"],
+                user["name"],
+                user["email"],
+                user["password"],
+            )
+
+            login_user(logged_in_user)
+            flash("Welcome back!", "success")
+
+            return redirect(url_for("dashboard"))
+
+        flash("Invalid email or password.", "error")
+
+    return render_template("login.html", **page_context())
+
+
+@app.route("/logout", methods=["POST"])
+@login_required
+def logout():
+    logout_user()
+    flash("You have been logged out.", "success")
+    return redirect(url_for("login"))
+
+
 @app.route("/notes")
+@login_required
 def notes_list():
     query = request.args.get("q", "").strip()[:100]
     category = request.args.get("category", "All").strip()
@@ -202,7 +330,7 @@ def notes_list():
     if sort not in ["newest", "oldest", "updated"]:
         sort = "newest"
 
-    notes = db.list_notes(query=query, category=category, pinned=pinned, sort=sort)
+    notes = db.list_notes(query=query, category=category, pinned=pinned, sort=sort, user_id=current_user.id)
 
     if pinned:
         heading = "Pinned notes"
@@ -225,6 +353,7 @@ def notes_list():
 
 
 @app.route("/notes/add", methods=["GET", "POST"])
+@login_required
 def add_note():
     settings = db.get_settings()
     values = {
@@ -250,7 +379,7 @@ def add_note():
             )
 
         note_id = db.create_note(
-            values["title"], values["content"], values["category"], values["tags"], is_pinned
+            values["title"], values["content"], values["category"], values["tags"], is_pinned, current_user.id,
         )
         flash("Note created successfully.", "success")
         return redirect(url_for("view_note", note_id=note_id))
@@ -266,14 +395,16 @@ def add_note():
 
 
 @app.route("/notes/<int:note_id>")
+@login_required
 def view_note(note_id):
-    note = db.get_note(note_id)
+    note = db.get_note(note_id, current_user.id)
     if note is None:
         abort(404)
     return render_template("view_note.html", active_page="notes", note=note, **page_context())
 
 
 @app.route("/notes/edit/<int:note_id>", methods=["GET", "POST"])
+@login_required
 def edit_note(note_id):
     note = db.get_note(note_id)
     if note is None:
@@ -310,6 +441,7 @@ def edit_note(note_id):
             values["category"],
             values["tags"],
             is_pinned,
+            current_user.id,
         )
         flash("Note updated successfully.", "success")
         return redirect(url_for("view_note", note_id=note_id))
@@ -326,19 +458,21 @@ def edit_note(note_id):
 
 
 @app.route("/notes/delete/<int:note_id>", methods=["POST"])
+@login_required
 def delete_note(note_id):
     if db.get_note(note_id) is None:
         flash("That note no longer exists.", "error")
         return redirect(url_for("notes_list"))
 
-    db.delete_note(note_id)
+    db.delete_note(note_id, current_user.id)
     flash("Note deleted.", "success")
     return redirect(url_for("notes_list"))
 
 
 @app.route("/notes/pin/<int:note_id>", methods=["POST"])
+@login_required
 def pin_note(note_id):
-    result = db.toggle_pin(note_id)
+    result = db.toggle_pin(note_id, current_user.id)
     if result is None:
         flash("That note no longer exists.", "error")
         return redirect(url_for("notes_list"))
@@ -349,6 +483,7 @@ def pin_note(note_id):
 
 
 @app.route("/settings", methods=["GET", "POST"])
+@login_required
 def settings():
     current = db.get_settings()
     values = {
@@ -390,14 +525,25 @@ def settings():
 
 @app.route("/api/health")
 def health():
-    """Used to check that the Flask app and the db are both reachable."""
-    db.get_stats()
-    return jsonify({"ok": True, "app": "NoteNest", "storage": "sqlite"})
+    with db.get_db() as connection:
+        connection.execute("SELECT 1").fetchone()
 
+    return jsonify({
+        "ok": True,
+        "app": "NoteNest",
+        "storage": "sqlite"
+    })
 
 @app.errorhandler(404)
 def page_not_found(error):
-    return render_template("404.html", **page_context()), 404
+    if current_user.is_authenticated:
+        return render_template("404.html", **page_context()), 404
+
+    return render_template(
+        "404.html",
+        stats={"total": 0, "pinned": 0},
+        category_counts=[]
+    ), 404
 
 
 if __name__ == "__main__":
