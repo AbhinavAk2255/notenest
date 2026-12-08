@@ -6,7 +6,7 @@
 <section class="page-head">
   <div>
     <p class="eyebrow">{{ today }}</p>
-    <h1>Welcome back, {{ settings.display_name }}.</h1>
+    <h1>Welcome back, {{ current_user.name }}</h1>
     <p class="muted">A simple place to write things down and find them again.</p>
   </div>
   <a class="button button-primary" href="{{ url_for('add_note') }}">+ Add a note</a>
